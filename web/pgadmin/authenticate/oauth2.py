@@ -161,18 +161,20 @@ class OAuth2Authentication(BaseAuthentication):
                 self.oauth2_current_client
             ]['OAUTH2_ADDITIONAL_CLAIMS']
 
-        # checking oauth provider userinfo response
-        valid_profile, reason = self.__is_any_claim_valid(profile,
-                                                          additinal_claims)
-        current_app.logger.debug(f"profile claims: {profile}")
-        current_app.logger.debug(f"reason: {reason}")
+        # Validate the OAuth provider profile without logging claim values.
+        valid_profile, profile_reason = self.__is_any_claim_valid(
+            profile, additinal_claims)
+        current_app.logger.debug(
+            "OAuth profile claims validated: %s; reason=%s",
+            valid_profile, profile_reason)
 
-        # checking oauth provider idtoken claims
-        id_token_claims = session.get('oauth2_token', {}).get('userinfo',{})
-        valid_idtoken, reason = self.__is_any_claim_valid(id_token_claims,
-                                                          additinal_claims)
-        current_app.logger.debug(f"idtoken claims: {id_token_claims}")
-        current_app.logger.debug(f"reason: {reason}")
+        # Validate ID-token claims without logging token-derived identity data.
+        id_token_claims = session.get('oauth2_token', {}).get('userinfo', {})
+        valid_idtoken, idtoken_reason = self.__is_any_claim_valid(
+            id_token_claims, additinal_claims)
+        current_app.logger.debug(
+            "OAuth ID-token claims validated: %s; reason=%s",
+            valid_idtoken, idtoken_reason)
 
         if not valid_profile and not valid_idtoken:
             return_msg = "The user is not authorized to login" \
@@ -180,8 +182,7 @@ class OAuth2Authentication(BaseAuthentication):
                 " Please contact your administrator."
             audit_msg = f"The authenticated user {username} is not" \
                 " authorized to access pgAdmin based on OAUTH2 config. " \
-                f"Reason: additional claim required {additinal_claims}, " \
-                f"profile claims {profile}, idtoken cliams {id_token_claims}."
+                f"Reason: additional claim required {additinal_claims}."
             current_app.logger.warning(audit_msg)
             return False, return_msg
 
